@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mapa de Obras 2026</title>
+  <link rel="stylesheet" href="Mapa%20de%20Obras%202026_files/leaflet.min.css">
+  <script src="Mapa%20de%20Obras%202026_files/leaflet.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background: #1a1a2e; color: #eee; }
+
+    header {
+      background: linear-gradient(135deg, #0f3460, #16213e);
+      padding: 18px 28px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 2px solid #e94560;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.5);
+    }
+    header .icon { font-size: 2rem; }
+    header h1 { font-size: 1.4rem; font-weight: 700; color: #fff; letter-spacing: 0.5px; }
+    header span { font-size: 0.85rem; color: #aac4ff; margin-top: 2px; display: block; }
+
+    .stats-bar {
+      display: flex;
+      gap: 0;
+      background: #16213e;
+      border-bottom: 1px solid #0f3460;
+    }
+    .stat {
+      flex: 1;
+      text-align: center;
+      padding: 10px 6px;
+      border-right: 1px solid #0f3460;
+    }
+    .stat:last-child { border-right: none; }
+    .stat .num { font-size: 1.3rem; font-weight: 700; color: #e94560; }
+    .stat .label { font-size: 0.68rem; color: #7fa3d0; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .layout { display: flex; height: calc(100vh - 112px); }
+
+    #map { flex: 1; z-index: 1; }
+
+    .sidebar {
+      width: 310px;
+      background: #16213e;
+      border-left: 1px solid #0f3460;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-header {
+      padding: 14px 16px 10px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #7fa3d0;
+      border-bottom: 1px solid #0f3460;
+      position: sticky;
+      top: 0;
+      background: #16213e;
+      z-index: 2;
+    }
+
+    .obra-card {
+      padding: 13px 16px;
+      border-bottom: 1px solid #0f3460;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .obra-card:hover, .obra-card.active { background: #1f3a6e; }
+    .obra-card .obra-num {
+      font-size: 0.75rem;
+      color: #e94560;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .obra-card .obra-cliente {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #cfe0ff;
+      margin: 2px 0;
+    }
+    .obra-card .obra-loc {
+      font-size: 0.75rem;
+      color: #7fa3d0;
+    }
+    .obra-card .obra-m2 {
+      font-size: 0.72rem;
+      color: #aaa;
+      margin-top: 3px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.62rem;
+      padding: 1px 6px;
+      border-radius: 8px;
+      margin-top: 4px;
+      font-weight: 600;
+    }
+    .badge-si { background: #1a472a; color: #5fdb8f; }
+    .badge-no { background: #3b1a1a; color: #e07070; }
+    .badge-pend { background: #2e2510; color: #e0b84a; }
+
+    /* Custom marker */
+    .custom-marker {
+      width: 32px; height: 32px;
+      background: #e94560;
+      border: 3px solid #fff;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      box-shadow: 0 2px 10px rgba(233,69,96,0.7);
+    }
+    .custom-marker::after {
+      content: '';
+      width: 10px; height: 10px;
+      background: #fff;
+      border-radius: 50%;
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    /* Popup */
+    .leaflet-popup-content-wrapper {
+      background: #1e2d50;
+      color: #eee;
+      border: 1px solid #3a5080;
+      border-radius: 10px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+    .leaflet-popup-tip { background: #1e2d50; }
+    .popup-title { font-size: 1rem; font-weight: 700; color: #e94560; margin-bottom: 6px; }
+    .popup-row { font-size: 0.8rem; margin: 3px 0; color: #ccc; }
+    .popup-row strong { color: #aac4ff; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="icon">🏗️</div>
+  <div>
+    <h1>Mapa de Obras 2026</h1>
+    <span>Gran Buenos Aires &amp; CABA · Actualizado 2026</span>
+  </div>
+</header>
+
+<div class="stats-bar">
+  <div class="stat"><div class="num">19</div><div class="label">Obras</div></div>
+  <div class="stat"><div class="num" id="total-m2">4.764</div><div class="label">m² totales</div></div>
+  <div class="stat"><div class="num" id="localidades">13</div><div class="label">Localidades</div></div>
+  <div class="stat"><div class="num" id="con-muni">11</div><div class="label">Gest. Municipal</div></div>
+</div>
+
+<div class="layout">
+  <div id="map" class="leaflet-container leaflet-touch leaflet-fade-anim leaflet-grab leaflet-touch-drag leaflet-touch-zoom" style="position: relative;" tabindex="0"><div class="leaflet-pane leaflet-map-pane" style="transform: translate3d(0px, 0px, 0px);"><div class="leaflet-pane leaflet-tile-pane"><div class="leaflet-layer " style="z-index: 1; opacity: 1;"><div class="leaflet-tile-container leaflet-zoom-animated" style="z-index: 18; transform: translate3d(-2532px, -1029px, 0px) scale(2);"></div><div class="leaflet-tile-container leaflet-zoom-animated" style="z-index: 19; transform: translate3d(-844px, -343px, 0px) scale(1);"><img alt="" src="Mapa%20de%20Obras%202026_files/308_002.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1272px, 378px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/308_003.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1528px, 378px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/309_003.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1272px, 634px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/309_002.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1528px, 634px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/307_004.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1272px, 122px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/307_002.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1528px, 122px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/308_004.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1016px, 378px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/308_006.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1784px, 378px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/309_005.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1016px, 634px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/309.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1784px, 634px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/310.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1272px, 890px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/310_004.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1528px, 890px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/307_003.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1016px, 122px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/307_005.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1784px, 122px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/310_003.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1016px, 890px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/310_006.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1784px, 890px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/308.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(760px, 378px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/308_005.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2040px, 378px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/309_006.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(760px, 634px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/309_004.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2040px, 634px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/307_006.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(760px, 122px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/307.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2040px, 122px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/310_005.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(760px, 890px, 0px); opacity: 1;"><img alt="" src="Mapa%20de%20Obras%202026_files/310_002.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2040px, 890px, 0px); opacity: 1;"></div></div></div><div class="leaflet-pane leaflet-overlay-pane"></div><div class="leaflet-pane leaflet-shadow-pane"></div><div class="leaflet-pane leaflet-marker-pane"><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(563px, 147px, 0px); z-index: 147;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#4ade80;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(513px, 538px, 0px); z-index: 538;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#4ade80;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(632px, 130px, 0px); z-index: 130;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#f87171;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(763px, 252px, 0px); z-index: 252;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#4ade80;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(630px, 291px, 0px); z-index: 291;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#4ade80;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(765px, 255px, 0px); z-index: 255;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#4ade80;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(612px, 114px, 0px); z-index: 114;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#4ade80;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(482px, 99px, 0px); z-index: 99;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#4ade80;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(561px, 149px, 0px); z-index: 149;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#4ade80;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(465px, 169px, 0px); z-index: 169;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#4ade80;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(634px, 127px, 0px); z-index: 127;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#f87171;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(561px, 150px, 0px); z-index: 150;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#4ade80;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(563px, 148px, 0px); z-index: 148;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#f87171;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(562px, 151px, 0px); z-index: 151;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#fbbf24;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(647px, 139px, 0px); z-index: 139;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#f87171;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(663px, 349px, 0px); z-index: 349;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#fbbf24;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(738px, 238px, 0px); z-index: 238;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#4ade80;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(570px, 190px, 0px); z-index: 190;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#f87171;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" style="margin-left: -13px; margin-top: -26px; width: 26px; height: 26px; transform: translate3d(562px, 151px, 0px); z-index: 151;" tabindex="0" role="button"><div style="
+      width:26px;height:26px;
+      background:#fbbf24;
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div></div></div><div class="leaflet-pane leaflet-tooltip-pane"></div><div class="leaflet-pane leaflet-popup-pane"></div><div class="leaflet-proxy leaflet-zoom-animated" style="transform: translate3d(44215.5px, 79130.5px, 0px) scale(256);"></div></div><div class="leaflet-control-container"><div class="leaflet-top leaflet-left"><div class="leaflet-control-zoom leaflet-bar leaflet-control"><a class="leaflet-control-zoom-in" href="#" title="Zoom in" role="button" aria-label="Zoom in" aria-disabled="false"><span aria-hidden="true">+</span></a><a class="leaflet-control-zoom-out" href="#" title="Zoom out" role="button" aria-label="Zoom out" aria-disabled="false"><span aria-hidden="true">−</span></a></div></div><div class="leaflet-top leaflet-right"></div><div class="leaflet-bottom leaflet-left"><div class="leaflet-control" style="background: rgb(22, 33, 62); padding: 10px 14px; border-radius: 8px; border: 1px solid rgb(15, 52, 96); font-size: 0.75rem; color: rgb(204, 204, 204); line-height: 1.8;">
+    <b style="color:#aac4ff;display:block;margin-bottom:4px;">Gestión Municipal</b>
+    <span style="color:#4ade80">● </span> Con gestión<br>
+    <span style="color:#f87171">● </span> Sin gestión<br>
+    <span style="color:#fbbf24">● </span> Pendiente
+  </div></div><div class="leaflet-bottom leaflet-right"><div class="leaflet-control-attribution leaflet-control"><a href="https://leafletjs.com/" title="A JavaScript library for interactive maps"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8" class="leaflet-attribution-flag"><path fill="#4C7BE1" d="M0 0h12v4H0z"></path><path fill="#FFD500" d="M0 4h12v3H0z"></path><path fill="#E0BC00" d="M0 7h12v1H0z"></path></svg> Leaflet</a> <span aria-hidden="true">|</span> © OpenStreetMap © CARTO</div></div></div></div>
+  <div class="sidebar">
+    <div class="sidebar-header">📋 Listado de obras</div>
+    <div id="lista"><div class="obra-card" id="card-0">
+    <div class="obra-num">OBRA #1058</div>
+    <div class="obra-cliente">Manuel Sanucci</div>
+    <div class="obra-loc">📍 Bella Vista</div>
+    <div class="obra-m2">📐 Sup. N/D &nbsp;·&nbsp; 🧑‍💼 Ariel</div>
+    <span class="badge badge-si">Gestión Municipal ✓</span>
+  </div><div class="obra-card" id="card-1">
+    <div class="obra-num">OBRA #1068</div>
+    <div class="obra-cliente">Juan Manuel Landeira</div>
+    <div class="obra-loc">📍 Abbott</div>
+    <div class="obra-m2">📐 240 m² &nbsp;·&nbsp; 🧑‍💼 Anabella</div>
+    <span class="badge badge-si">Gestión Municipal ✓</span>
+  </div><div class="obra-card" id="card-2">
+    <div class="obra-num">OBRA #1071</div>
+    <div class="obra-cliente">Carla Alvarez Bonin y Sebastian Shenk</div>
+    <div class="obra-loc">📍 Vicente López</div>
+    <div class="obra-m2">📐 233 m² &nbsp;·&nbsp; 🧑‍💼 Caro</div>
+    <span class="badge badge-no">Sin gestión muni.</span>
+  </div><div class="obra-card" id="card-3">
+    <div class="obra-num">OBRA #1074</div>
+    <div class="obra-cliente">Giannina Squo</div>
+    <div class="obra-loc">📍 Hudson</div>
+    <div class="obra-m2">📐 250 m² &nbsp;·&nbsp; 🧑‍💼 Anabella</div>
+    <span class="badge badge-si">Gestión Municipal ✓</span>
+  </div><div class="obra-card" id="card-4">
+    <div class="obra-num">OBRA #1076</div>
+    <div class="obra-cliente">Alfredo y Lucila</div>
+    <div class="obra-loc">📍 Canning</div>
+    <div class="obra-m2">📐 250 m² &nbsp;·&nbsp; 🧑‍💼 Anabella</div>
+    <span class="badge badge-si">Gestión Municipal ✓</span>
+  </div><div class="obra-card" id="card-5">
+    <div class="obra-num">OBRA #1077</div>
+    <div class="obra-cliente">Gastón Medrano y Jimena Cores</div>
+    <div class="obra-loc">📍 Hudson</div>
+    <div class="obra-m2">📐 250 m² &nbsp;·&nbsp; 🧑‍💼 Anabella</div>
+    <span class="badge badge-si">Gestión Municipal ✓</span>
+  </div><div class="obra-card" id="card-6">
+    <div class="obra-num">OBRA #1080</div>
+    <div class="obra-cliente">Claudio y Mariela</div>
+    <div class="obra-loc">📍 San Isidro</div>
+    <div class="obra-m2">📐 292 m² &nbsp;·&nbsp; 🧑‍💼 Caro</div>
+    <span class="badge badge-si">Gestión Municipal ✓</span>
+  </div><div class="obra-card" id="card-7">
+    <div class="obra-num">OBRA #1083</div>
+    <div class="obra-cliente">Tomás Barra</div>
+    <div class="obra-loc">📍 Pilar</div>
+    <div class="obra-m2">📐 351 m² &nbsp;·&nbsp; 🧑‍💼 Caro</div>
+    <span class="badge badge-si">Gestión Municipal ✓</span>
+  </div><div class="obra-card" id="card-8">
+    <div class="obra-num">OBRA #1085</div>
+    <div class="obra-cliente">Santi y Flor</div>
+    <div class="obra-loc">📍 Bella Vista</div>
+    <div class="obra-m2">📐 292 m² &nbsp;·&nbsp; 🧑‍💼 Maxi</div>
+    <span class="badge badge-si">Gestión Municipal ✓</span>
+  </div><div class="obra-card" id="card-9">
+    <div class="obra-num">OBRA #1086</div>
+    <div class="obra-cliente">Valeria y Martín</div>
+    <div class="obra-loc">📍 Gral. Rodríguez</div>
+    <div class="obra-m2">📐 234 m² &nbsp;·&nbsp; 🧑‍💼 Anabella</div>
+    <span class="badge badge-si">Gestión Municipal ✓</span>
+  </div><div class="obra-card" id="card-10">
+    <div class="obra-num">OBRA #1088</div>
+    <div class="obra-cliente">Michael Gallager</div>
+    <div class="obra-loc">📍 Olivos</div>
+    <div class="obra-m2">📐 297 m² &nbsp;·&nbsp; 🧑‍💼 Caro</div>
+    <span class="badge badge-no">Sin gestión muni.</span>
+  </div><div class="obra-card" id="card-11">
+    <div class="obra-num">OBRA #1089</div>
+    <div class="obra-cliente">María del Mar y Ramiro</div>
+    <div class="obra-loc">📍 Bella Vista</div>
+    <div class="obra-m2">📐 219 m² &nbsp;·&nbsp; 🧑‍💼 Maxi</div>
+    <span class="badge badge-si">Gestión Municipal ✓</span>
+  </div><div class="obra-card" id="card-12">
+    <div class="obra-num">OBRA #1090</div>
+    <div class="obra-cliente">Locales San Martín</div>
+    <div class="obra-loc">📍 Bella Vista</div>
+    <div class="obra-m2">📐 630 m² &nbsp;·&nbsp; 🧑‍💼 Ariel</div>
+    <span class="badge badge-no">Sin gestión muni.</span>
+  </div><div class="obra-card" id="card-13">
+    <div class="obra-num">OBRA #1092</div>
+    <div class="obra-cliente">Iliana y Rodrigo</div>
+    <div class="obra-loc">📍 Bella Vista</div>
+    <div class="obra-m2">📐 239 m² &nbsp;·&nbsp; 🧑‍💼 Maxi</div>
+    <span class="badge badge-pend">Pendiente aprob.</span>
+  </div><div class="obra-card" id="card-14">
+    <div class="obra-num">OBRA #1094</div>
+    <div class="obra-cliente">Paula Casado y Rodrigo Castillo</div>
+    <div class="obra-loc">📍 Núñez</div>
+    <div class="obra-m2">📐 166 m² &nbsp;·&nbsp; 🧑‍💼 Caro</div>
+    <span class="badge badge-no">Sin gestión muni.</span>
+  </div><div class="obra-card" id="card-15">
+    <div class="obra-num">OBRA #1095</div>
+    <div class="obra-cliente">Raúl Milton e Inés Fernández</div>
+    <div class="obra-loc">📍 San Vicente</div>
+    <div class="obra-m2">📐 385 m² &nbsp;·&nbsp; 🧑‍💼 Anabella</div>
+    <span class="badge badge-pend">Pendiente aprob.</span>
+  </div><div class="obra-card" id="card-16">
+    <div class="obra-num">OBRA #1103</div>
+    <div class="obra-cliente">Adrián Parisi y Adriana Maulini</div>
+    <div class="obra-loc">📍 Berazategui</div>
+    <div class="obra-m2">📐 135 m² &nbsp;·&nbsp; 🧑‍💼 Anabella</div>
+    <span class="badge badge-si">Gestión Municipal ✓</span>
+  </div><div class="obra-card" id="card-17">
+    <div class="obra-num">OBRA #1104</div>
+    <div class="obra-cliente">Laura Della Riccia</div>
+    <div class="obra-loc">📍 Ituzaingó</div>
+    <div class="obra-m2">📐 95 m² &nbsp;·&nbsp; 🧑‍💼 Anabella</div>
+    <span class="badge badge-no">Sin gestión muni.</span>
+  </div><div class="obra-card" id="card-18">
+    <div class="obra-num">OBRA #1107</div>
+    <div class="obra-cliente">Natalia Romera y Gabriel Orzechowski</div>
+    <div class="obra-loc">📍 Bella Vista</div>
+    <div class="obra-m2">📐 206 m² &nbsp;·&nbsp; 🧑‍💼 Maxi</div>
+    <span class="badge badge-pend">Pendiente aprob.</span>
+  </div></div>
+  </div>
+</div>
+
+<script>
+const obras = [
+  { obra:1058, cliente:"Manuel Sanucci", resp:"Lautaro", director:"Ariel", muni:"SI", sup:null, localidad:"Bella Vista", dir:"B° Bs As Golf - LOTE A15, Bella Vista", lat:-34.5612, lng:-58.6924 },
+  { obra:1068, cliente:"Juan Manuel Landeira", resp:"Lautaro", director:"Anabella", muni:"SI", sup:240, localidad:"Abbott", dir:"B° Chacras de Abbott - LOTE 120, San Miguel del Monte", lat:-35.4406, lng:-58.8291 },
+  { obra:1071, cliente:"Carla Alvarez Bonin y Sebastian Shenk", resp:"Mariana", director:"Caro", muni:"NO", sup:233, localidad:"Vicente López", dir:"Malaver 2633 - Florida, Vicente López", lat:-34.5232, lng:-58.5032 },
+  { obra:1074, cliente:"Giannina Squo", resp:"Mariana", director:"Anabella", muni:"SI", sup:250, localidad:"Hudson", dir:"B° Las Golondrinas - LOTE 187 - Calle 47 6767, Hudson", lat:-34.7985, lng:-58.1437 },
+  { obra:1076, cliente:"Alfredo y Lucila", resp:"Mariana", director:"Anabella", muni:"SI", sup:250, localidad:"Canning", dir:"B° La Magdalena - LOTE 196 - Caseres, Canning", lat:-34.8869, lng:-58.5068 },
+  { obra:1077, cliente:"Gastón Medrano y Jimena Cores", resp:"Mariana", director:"Anabella", muni:"SI", sup:250, localidad:"Hudson", dir:"B° MAGALLANES - LOTE 261 - Calle 63 7800, Hudson", lat:-34.8050, lng:-58.1380 },
+  { obra:1080, cliente:"Claudio y Mariela", resp:"Mariana", director:"Caro", muni:"SI", sup:292, localidad:"San Isidro", dir:"Cura Allievi 1281 esq. Capitán J. de San Martín 1180, Boulogne", lat:-34.4868, lng:-58.5580 },
+  { obra:1083, cliente:"Tomás Barra", resp:"Lautaro", director:"Caro", muni:"SI", sup:351, localidad:"Pilar", dir:"B° Santa Sofía - Pilar del Este - LOTE 73, Pilar", lat:-34.4515, lng:-58.9133 },
+  { obra:1085, cliente:"Santi y Flor", resp:"Lautaro", director:"Maxi", muni:"SI", sup:292, localidad:"Bella Vista", dir:"B° Village Joven - LOTE P285 - Av. J.R. López 490, Bella Vista", lat:-34.5660, lng:-58.6980 },
+  { obra:1086, cliente:"Valeria y Martín", resp:"Mariana", director:"Anabella", muni:"SI", sup:234, localidad:"Gral. Rodríguez", dir:"B° El Nacional - LOTE 1 MZ 2, General Rodríguez", lat:-34.6097, lng:-58.9597 },
+  { obra:1088, cliente:"Michael Gallager", resp:"Mariana", director:"Caro", muni:"NO", sup:297, localidad:"Olivos", dir:"Avellaneda 2630, Olivos", lat:-34.5148, lng:-58.4973 },
+  { obra:1089, cliente:"María del Mar y Ramiro", resp:"Lautaro", director:"Maxi", muni:"SI", sup:219, localidad:"Bella Vista", dir:"B° Village Joven - LOTE 221 - Av. J.R. López 490, Bella Vista", lat:-34.5672, lng:-58.6965 },
+  { obra:1090, cliente:"Locales San Martín", resp:"Lautaro", director:"Ariel", muni:"NO", sup:630, localidad:"Bella Vista", dir:"Entre Ríos 792 esq. San Martín, Bella Vista", lat:-34.5630, lng:-58.6910 },
+  { obra:1092, cliente:"Iliana y Rodrigo", resp:"Lautaro", director:"Maxi", muni:"PEND", sup:239, localidad:"Bella Vista", dir:"B° Village Plaza - LOTE P53 - La Plata y Flaubert, Bella Vista", lat:-34.5690, lng:-58.6950 },
+  { obra:1094, cliente:"Paula Casado y Rodrigo Castillo", resp:"Mariana", director:"Caro", muni:"NO", sup:166, localidad:"Núñez", dir:"Ramallo 1922, Núñez", lat:-34.5437, lng:-58.4619 },
+  { obra:1095, cliente:"Raúl Milton e Inés Fernández", resp:"Mariana", director:"Anabella", muni:"PEND", sup:385, localidad:"San Vicente", dir:"B° Principado - Lote 45 Fracción 8, San Vicente", lat:-35.0170, lng:-58.4165 },
+  { obra:1103, cliente:"Adrián Parisi y Adriana Maulini", resp:"Lautaro", director:"Anabella", muni:"SI", sup:135, localidad:"Berazategui", dir:"B° Village del Parque - Lote 3 Parcela 90, Berazategui", lat:-34.7664, lng:-58.2112 },
+  { obra:1104, cliente:"Laura Della Riccia", resp:"Mariana", director:"Anabella", muni:"NO", sup:95, localidad:"Ituzaingó", dir:"Trole 366, Ituzaingó", lat:-34.6590, lng:-58.6724 },
+  { obra:1107, cliente:"Natalia Romera y Gabriel Orzechowski", resp:"Mariana", director:"Maxi", muni:"PEND", sup:206, localidad:"Bella Vista", dir:"B° Village Plaza - LOTE 232 - La Plata y Flaubert, Bella Vista", lat:-34.5700, lng:-58.6940 }
+];
+
+// Stats
+const totalM2 = obras.reduce((a, o) => a + (o.sup || 0), 0);
+document.getElementById('total-m2').textContent = totalM2.toLocaleString('es-AR');
+const locs = new Set(obras.map(o => o.localidad));
+document.getElementById('localidades').textContent = locs.size;
+document.getElementById('con-muni').textContent = obras.filter(o => o.muni === 'SI').length;
+
+// Map
+const map = L.map('map', { center: [-34.65, -58.55], zoom: 10 });
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; OpenStreetMap &copy; CARTO',
+  maxZoom: 19
+}).addTo(map);
+
+function makeIcon(color) {
+  return L.divIcon({
+    className: '',
+    html: `<div style="
+      width:26px;height:26px;
+      background:${color};
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 10px rgba(0,0,0,0.5);
+      position:relative;
+    "><div style="
+      width:8px;height:8px;
+      background:#fff;border-radius:50%;
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) rotate(45deg);
+    "></div></div>`,
+    iconSize: [26, 26],
+    iconAnchor: [13, 26],
+    popupAnchor: [0, -28]
+  });
+}
+
+const colors = { SI: '#4ade80', NO: '#f87171', PEND: '#fbbf24' };
+const markers = {};
+
+obras.forEach((o, i) => {
+  const color = colors[o.muni] || '#aaa';
+  const marker = L.marker([o.lat, o.lng], { icon: makeIcon(color) }).addTo(map);
+
+  const muniLabel = o.muni === 'SI' ? '✅ Con gestión municipal' : o.muni === 'NO' ? '❌ Sin gestión municipal' : '⏳ Pendiente aprobación';
+  marker.bindPopup(`
+    <div class="popup-title">Obra #${o.obra}</div>
+    <div class="popup-row"><strong>Cliente:</strong> ${o.cliente}</div>
+    <div class="popup-row"><strong>Localidad:</strong> ${o.localidad}</div>
+    <div class="popup-row"><strong>Dirección:</strong> ${o.dir}</div>
+    <div class="popup-row"><strong>Superficie:</strong> ${o.sup ? o.sup + ' m²' : 'N/D'}</div>
+    <div class="popup-row"><strong>Director:</strong> ${o.director} &nbsp;|&nbsp; <strong>OT:</strong> ${o.resp}</div>
+    <div class="popup-row" style="margin-top:5px;">${muniLabel}</div>
+  `, { maxWidth: 280 });
+
+  markers[i] = marker;
+
+  // Sidebar card
+  const card = document.createElement('div');
+  card.className = 'obra-card';
+  card.id = `card-${i}`;
+
+  const badgeClass = o.muni === 'SI' ? 'badge-si' : o.muni === 'NO' ? 'badge-no' : 'badge-pend';
+  const badgeText = o.muni === 'SI' ? 'Gestión Municipal ✓' : o.muni === 'NO' ? 'Sin gestión muni.' : 'Pendiente aprob.';
+
+  card.innerHTML = `
+    <div class="obra-num">OBRA #${o.obra}</div>
+    <div class="obra-cliente">${o.cliente}</div>
+    <div class="obra-loc">📍 ${o.localidad}</div>
+    <div class="obra-m2">📐 ${o.sup ? o.sup + ' m²' : 'Sup. N/D'} &nbsp;·&nbsp; 🧑‍💼 ${o.director}</div>
+    <span class="badge ${badgeClass}">${badgeText}</span>
+  `;
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.obra-card').forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+    map.setView([o.lat, o.lng], 14);
+    marker.openPopup();
+  });
+  document.getElementById('lista').appendChild(card);
+});
+
+// Fit all markers
+const group = L.featureGroup(Object.values(markers));
+map.fitBounds(group.getBounds().pad(0.15));
+
+// Legend
+const legend = L.control({ position: 'bottomleft' });
+legend.onAdd = () => {
+  const div = L.DomUtil.create('div');
+  div.style.cssText = 'background:#16213e;padding:10px 14px;border-radius:8px;border:1px solid #0f3460;font-size:0.75rem;color:#ccc;line-height:1.8;';
+  div.innerHTML = `
+    <b style="color:#aac4ff;display:block;margin-bottom:4px;">Gestión Municipal</b>
+    <span style="color:#4ade80">● </span> Con gestión<br>
+    <span style="color:#f87171">● </span> Sin gestión<br>
+    <span style="color:#fbbf24">● </span> Pendiente
+  `;
+  return div;
+};
+legend.addTo(map);
+</script>
+
+
+</body></html>
